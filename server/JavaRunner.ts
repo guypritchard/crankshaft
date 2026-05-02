@@ -79,17 +79,29 @@ export class JavaRunner {
                     .forEach((line) => this._stdout.push(line));
             });
 
+            // Surface stderr lines into both _stderr and _stdout so the existing
+            // /servers/:id/stdout endpoint shows JVM startup errors (UnsupportedClassVersionError,
+            // missing main class, port-bind failures, etc.) instead of an empty log + exit 1.
             this.javaProcess.stderr.on('data', (data: string | Buffer) => {
-                this._stderr.push(data.toString());
+                data.toString()
+                    .split(/\r?\n/)
+                    .filter((line) => line.length > 0)
+                    .forEach((line) => {
+                        this._stderr.push(line);
+                        this._stdout.push(`[stderr] ${line}`);
+                    });
             });
 
             this.javaProcess.on('exit', (code: number | null) => {
                 this.exitCode = code ?? null;
-                console.log('Java server exited with code ' + (code ?? 'null').toString());
+                const message = `Java server exited with code ${code ?? 'null'}`;
+                console.log(message);
+                this._stdout.push(`[crankshaft] ${message}`);
                 resolve();
             });
 
             this.javaProcess.on('error', (err: Error) => {
+                this._stdout.push(`[crankshaft] spawn error: ${err.message}`);
                 reject(err);
             });
         });
