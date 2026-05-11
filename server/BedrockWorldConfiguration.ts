@@ -143,19 +143,11 @@ export class BedrockWorldConfiguration implements WorldConfiguration {
 
     private getConfigValue(config: string): string {
         const configStart = config + '=';
-        const startIndex = this.serverConfiguration.indexOf(configStart);
-        if (startIndex === -1) {
-            return '';
-        }
+        const line = this.serverConfiguration
+            .split(/\r?\n/)
+            .find((entry) => entry.trim().startsWith(configStart));
 
-        const start = startIndex + configStart.length;
-        const end = this.serverConfiguration.indexOf('\r\n', start);
-
-        if (end === -1) {
-            return this.serverConfiguration.slice(start);
-        }
-
-        return this.serverConfiguration.slice(start, end);
+        return line == null ? '' : line.slice(line.indexOf(configStart) + configStart.length).trim();
     }
 
     private save(): void {
