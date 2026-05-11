@@ -2,12 +2,14 @@ import { BedrockDownloader } from './BedrockDownloader';
 import { BedrockDownloadPageParser } from './BedrockDownloadPageParser';
 import { BedrockInstaller } from './BedrockInstaller';
 import { BedrockRunner } from './BedrockRunner';
-import { ServerState, ServerStatus, ServerConfiguration, MinecraftEdition } from '../interfaces/types';
+import { ServerState, ServerStatus, ServerConfiguration, MinecraftEdition, Platform } from '../interfaces/types';
 import { BedrockWorldConfiguration } from './BedrockWorldConfiguration';
 import path from 'path';
 import { BEDROCK_DEFAULT_PORT } from './Constants';
 import * as fs from 'fs';
 import unzipper, { File as UnzipperFile } from 'unzipper';
+
+const HOST_PLATFORM: Platform = process.platform === 'win32' ? 'windows' : 'linux';
 
 export class BedrockState {
     config: BedrockWorldConfiguration | null = null;
@@ -51,7 +53,7 @@ export class BedrockState {
         const downloader = new BedrockDownloader();
         const installer = new BedrockInstaller();
 
-        console.log('Checking current Bedrock Server version.');
+        console.log(`Checking current Bedrock Server version (host platform: ${HOST_PLATFORM}).`);
         const builds = await parser.getBedrockVersions();
 
         console.log(builds);
@@ -60,19 +62,19 @@ export class BedrockState {
             throw new Error('No builds found');
         }
 
-        const windowsBuild = builds.filter((b) => b.platform === 'windows');
-        if (windowsBuild.length === 0) {
-            throw new Error('No compatible builds found.');
+        const platformBuilds = builds.filter((b) => b.platform === HOST_PLATFORM);
+        if (platformBuilds.length === 0) {
+            throw new Error(`No compatible builds found for platform ${HOST_PLATFORM}.`);
         }
 
         this.config = new BedrockWorldConfiguration(this.path);
         this.config.setPort(this.port);
 
         try {
-            await downloader.download(this.configuration?.versionCache || '', windowsBuild[0]);
+            await downloader.download(this.configuration?.versionCache || '', platformBuilds[0]);
             console.log('Installing...');
             await this.stop();
-            await installer.install(windowsBuild[0], this.configuration?.versionCache, this.path);
+            await installer.install(platformBuilds[0], this.configuration?.versionCache, this.path);
             return true;
         } catch {
             return false;
@@ -141,30 +143,30 @@ export class BedrockState {
         const downloader = new BedrockDownloader();
         const installer = new BedrockInstaller();
 
-        console.log('Checking current Bedrock Server version.');
+        console.log(`Checking current Bedrock Server version (host platform: ${HOST_PLATFORM}).`);
         const builds = await parser.getBedrockVersions();
 
         if (builds.length === 0) {
             throw new Error('No builds found');
         }
 
-        const windowsBuild = builds.filter((b) => b.platform === 'windows');
-        if (windowsBuild.length === 0) {
-            throw new Error('No compatible builds found.');
+        const platformBuilds = builds.filter((b) => b.platform === HOST_PLATFORM);
+        if (platformBuilds.length === 0) {
+            throw new Error(`No compatible builds found for platform ${HOST_PLATFORM}.`);
         }
 
         console.log('Installed version: ' + currentVersion?.build);
-        console.log('Latest windows version:' + windowsBuild[0].build);
+        console.log(`Latest ${HOST_PLATFORM} version: ` + platformBuilds[0].build);
 
         const config = this.ensureConfig();
         this.config = config;
         this.config.setPort(this.port);
 
-        if (windowsBuild[0].build !== currentVersion?.build) {
-            await downloader.download(this.configuration?.versionCache || '', windowsBuild[0]);
+        if (platformBuilds[0].build !== currentVersion?.build) {
+            await downloader.download(this.configuration?.versionCache || '', platformBuilds[0]);
             console.log('Installing...');
             await this.stop();
-            await installer.install(windowsBuild[0], this.configuration?.versionCache, this.path);
+            await installer.install(platformBuilds[0], this.configuration?.versionCache, this.path);
 
             // Set configuration back to what it was before the upgrade.
             config.setCurrentWorld(config.world);

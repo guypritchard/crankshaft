@@ -15,6 +15,8 @@ export const CreateServer: React.FC<CreateServerProps> = ({ onCreate, isBusy, su
     const [maxMemoryMb, setMaxMemoryMb] = useState('2048');
     const [error, setError] = useState<string | null>(null);
     const [autoPort, setAutoPort] = useState(true);
+    const isBedrockSelected = edition === MinecraftEdition.Bedrock;
+    const isJavaSelected = edition === MinecraftEdition.Java;
 
     useEffect(() => {
         if (suggestedServerId == null) {
@@ -118,28 +120,38 @@ export const CreateServer: React.FC<CreateServerProps> = ({ onCreate, isBusy, su
                 </div>
                 <div className="nes-field full-row">
                     <label>Edition</label>
-                    <div className="crankshaft-choice-group">
-                        <label className="crankshaft-inline-control">
+                    <div className="crankshaft-edition-picker">
+                        <label
+                            className={`crankshaft-edition-choice ${isBedrockSelected ? 'is-selected' : ''}`}
+                        >
                             <input
                                 type="radio"
                                 className="nes-radio"
                                 name="edition"
                                 value={MinecraftEdition.Bedrock}
-                                checked={edition === MinecraftEdition.Bedrock}
+                                checked={isBedrockSelected}
                                 onChange={() => setEdition(MinecraftEdition.Bedrock)}
                             />
-                            <span>Bedrock</span>
+                            <span className="crankshaft-edition-copy">
+                                <strong>Bedrock</strong>
+                                <small>Default - dedicated server</small>
+                            </span>
+                            {isBedrockSelected && <span className="crankshaft-selected-chip">SELECTED</span>}
                         </label>
-                        <label className="crankshaft-inline-control">
+                        <label className={`crankshaft-edition-choice ${isJavaSelected ? 'is-selected' : ''}`}>
                             <input
                                 type="radio"
                                 className="nes-radio"
                                 name="edition"
                                 value={MinecraftEdition.Java}
-                                checked={edition === MinecraftEdition.Java}
+                                checked={isJavaSelected}
                                 onChange={() => setEdition(MinecraftEdition.Java)}
                             />
-                            <span>Java</span>
+                            <span className="crankshaft-edition-copy">
+                                <strong>Java</strong>
+                                <small>Requires local Java runtime</small>
+                            </span>
+                            {isJavaSelected && <span className="crankshaft-selected-chip">SELECTED</span>}
                         </label>
                     </div>
                 </div>

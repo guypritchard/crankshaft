@@ -22,12 +22,27 @@ export class BedrockInstaller {
                     }
                 })
                 .on('error', reject)
-                .on('finish', resolve)
                 .on('finish', () => {
+                    // On Linux, the bedrock server binary needs the executable bit set.
+                    // The unzipper module strips unix file modes from the zip archive.
+                    if (process.platform !== 'win32') {
+                        const linuxBinary = path.join(basePath, 'bedrock_server');
+                        if (fs.existsSync(linuxBinary)) {
+                            try {
+                                fs.chmodSync(linuxBinary, 0o755);
+                                console.log(`Set executable bit on ${linuxBinary}`);
+                            } catch (e) {
+                                console.log(`Warning: could not chmod ${linuxBinary}: ${(e as Error).message}`);
+                            }
+                        }
+                    }
+
                     JSONFile.write(path.join(basePath, 'version.json'), {
                         ...version,
                         edition: MinecraftEdition.Bedrock,
                     });
+
+                    resolve(undefined);
                 });
         });
 
